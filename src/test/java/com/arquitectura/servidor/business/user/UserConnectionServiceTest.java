@@ -1,6 +1,7 @@
 package com.arquitectura.servidor.business.user;
 
 import com.arquitectura.servidor.business.activity.ServerActivitySource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -18,6 +19,11 @@ class UserConnectionServiceTest {
         config.setMaxUsers(3);
         activitySource = new ServerActivitySource();
         service = new UserConnectionService(config, activitySource);
+    }
+
+    @AfterEach
+    void tearDown() {
+        service.shutdownAllConnections();
     }
 
     @Test
@@ -69,6 +75,34 @@ class UserConnectionServiceTest {
         var connections = service.getActiveConnections();
         assertEquals(2, connections.size());
         assertThrows(UnsupportedOperationException.class, connections::clear);
+    }
+
+    @Test
+    void shouldReuseWorkersAfterDisconnect() throws UserConnectionLimitExceededException {
+        UserConnection conn1 = service.connect("User1");
+        assertEquals(1, service.getInUseWorkerCount());
+
+        service.disconnect(conn1.userId());
+        assertEquals(0, service.getInUseWorkerCount());
+        assertEquals(1, service.getAvailableWorkerCount());
+
+        service.connect("User2");
+        assertEquals(1, service.getInUseWorkerCount());
+    }
+
+    @Test
+    void shouldRunEachConnectionOnItsOwnThread() throws UserConnectionLimitExceededException {
+        UserConnection conn1 = service.connect("User1");
+        UserConnection conn2 = service.connect("User2");
+
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        assertTrue(service.isConnectionThreadRunning(conn1.userId()));
+        assertTrue(service.isConnectionThreadRunning(conn2.userId()));
     }
 
     @Test

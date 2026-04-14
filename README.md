@@ -16,7 +16,14 @@ Este modulo implementa un servidor de consola usando el patron **Observer** de f
 - **Limite de usuarios**: máximo 5 conectados simultáneamente.
 - **Configurable**: editar `user.properties` para cambiar el limite.
 - **Eventos**: CONEXION, DESCONEXION, CONEXION_RECHAZADA.
-- **Servicio**: `UserConnectionService` maneja conexiones/desconexiones.
+- **Object Pool**: reutiliza workers de conexion para controlar recursos.
+- **Hilo por conexion**: cada usuario conectado se procesa en su propio thread.
+
+### Protocolo de Comunicacion (TCP/UDP)
+- **Soporta**: TCP (conexion confiable) y UDP (sin garantia).
+- **Configurable**: editar `protocol.properties` para cambiar protocolo.
+- **Puerto configurable**: modificar puerto en `protocol.properties`.
+- **Eventos**: PROTOCOLO (inicio/cierre de escucha).
 
 ## Configuracion
 
@@ -25,7 +32,13 @@ Este modulo implementa un servidor de consola usando el patron **Observer** de f
 server.max.users=5
 ```
 
-Cambia el valor para ajustar el maximo de usuarios permitidos.
+### protocol.properties
+```properties
+server.protocol=TCP
+server.port=5000
+```
+
+Cambia `server.protocol` a `UDP` si necesitas protocolo sin garantia.
 
 ## Ejecucion
 
@@ -35,8 +48,10 @@ Cambia el valor para ajustar el maximo de usuarios permitidos.
 
 Veras en consola:
 - `INICIO`: servidor arrancado.
+- `PROTOCOLO`: servidor escuchando (TCP/UDP en puerto).
 - `HEARTBEAT`: pulsos periodicos.
 - `CONEXION`: nuevo usuario conectado.
+- `CONEXION_HILO`: hilo que procesa la conexion.
 - `CONEXION_RECHAZADA`: limite alcanzado.
 - `DESCONEXION`: usuario desconectado.
 - `CIERRE`: servidor apagando.
@@ -47,8 +62,10 @@ Veras en consola:
 .\mvnw.cmd test
 ```
 
-Se ejecutan 10 pruebas unitarias:
-- Observer pattern (notificación, suscripción, desuscripción).
-- Servicio de conexiones (limite, desconexión, excepciones).
+Se ejecutan 34 pruebas unitarias:
+- Observer pattern (notificacion, suscripcion, desuscripcion).
+- Servicio de conexiones (limite, desconexion, excepciones).
+- Object Pool de conexiones y ciclo de vida de workers.
+- Protocolo de comunicacion (TCP, UDP, puerto).
 - Salida en consola.
 
