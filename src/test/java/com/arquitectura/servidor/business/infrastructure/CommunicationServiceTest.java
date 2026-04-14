@@ -20,7 +20,11 @@ class CommunicationServiceTest {
         config.setProtocol("TCP");
         config.setPort(5000);
         activitySource = new ServerActivitySource();
-        service = new CommunicationService(config, List.of(new TcpProtocolAdapter(), new UdpProtocolAdapter()), activitySource);
+        service = new CommunicationService(
+            config,
+            List.of(new StubProtocolAdapter(CommunicationProtocol.TCP), new StubProtocolAdapter(CommunicationProtocol.UDP)),
+            activitySource
+        );
     }
 
     @Test
@@ -76,12 +80,46 @@ class CommunicationServiceTest {
     void shouldFailWhenProtocolHasNoAdapter() {
         CommunicationService onlyTcpService = new CommunicationService(
             config,
-            List.of(new TcpProtocolAdapter()),
+            List.of(new StubProtocolAdapter(CommunicationProtocol.TCP)),
             activitySource
         );
         config.setProtocol("UDP");
 
         assertThrows(IllegalStateException.class, onlyTcpService::startListening);
+    }
+
+    private static class StubProtocolAdapter implements ProtocolAdapter {
+        private final CommunicationProtocol protocol;
+        private boolean listening;
+
+        private StubProtocolAdapter(CommunicationProtocol protocol) {
+            this.protocol = protocol;
+        }
+
+        @Override
+        public CommunicationProtocol protocol() {
+            return protocol;
+        }
+
+        @Override
+        public void start(int port) {
+            listening = true;
+        }
+
+        @Override
+        public void stop() {
+            listening = false;
+        }
+
+        @Override
+        public boolean isListening() {
+            return listening;
+        }
+
+        @Override
+        public String description() {
+            return protocol.getDescription();
+        }
     }
 }
 

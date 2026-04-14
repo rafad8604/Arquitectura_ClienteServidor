@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.time.ZoneId;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -32,6 +33,10 @@ public class UserConnectionService {
     }
 
     public UserConnection connect(String username) throws UserConnectionLimitExceededException {
+        return connect(username, "127.0.0.1");
+    }
+
+    public UserConnection connect(String username, String clientIp) throws UserConnectionLimitExceededException {
         if (activeSessions.size() >= config.getMaxUsers()) {
             String message = String.format("Limite de usuarios alcanzado. Maximo: %d, Actuales: %d",
                     config.getMaxUsers(), activeSessions.size());
@@ -46,7 +51,7 @@ public class UserConnectionService {
             throw new UserConnectionLimitExceededException(message);
         }
 
-        UserConnection connection = UserConnection.of(username);
+        UserConnection connection = UserConnection.of(username, clientIp);
         worker.assign(connection, activitySource);
 
         Thread connectionThread = new Thread(worker, "conn-" + connection.username() + "-" + connection.userId().substring(0, 8));
@@ -54,8 +59,8 @@ public class UserConnectionService {
         activeSessions.put(connection.userId(), new ConnectionSession(connection, worker, connectionThread));
         connectionThread.start();
 
-        activitySource.emitActivity("CONEXION", String.format("Usuario '%s' conectado. (%d/%d)",
-                username, activeSessions.size(), config.getMaxUsers()));
+        activitySource.emitActivity("CONEXION", String.format("Usuario '%s' conectado desde %s. (%d/%d)",
+                username, clientIp, activeSessions.size(), config.getMaxUsers()));
         return connection;
     }
 
@@ -83,6 +88,23 @@ public class UserConnectionService {
 
     public int getCurrentConnectionCount() {
         return activeSessions.size();
+    }
+
+    public int getConnectedClientsCount() {
+        return getCurrentConnectionCount();
+    }
+
+    public List<ConnectedClientInfo> getConnectedClientsInfo() {
+        List<ConnectedClientInfo> clientsInfo = new ArrayList<>();
+        ZoneId zoneId = ZoneId.systemDefault();
+        for (ConnectionSession session : activeSessions.values()) {
+            clientsInfo.add(new ConnectedClientInfo(
+                session.connection().ipAddress(),
+                session.connection().connectedAt().atZone(zoneId).toLocalDate(),
+                session.connection().connectedAt().atZone(zoneId).toLocalTime().withNano(0)
+            ));
+        }
+        return List.copyOf(clientsInfo);
     }
 
     public int getMaxConnections() {

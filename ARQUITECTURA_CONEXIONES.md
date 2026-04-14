@@ -14,6 +14,7 @@ Tambien se agrega el patron **Object Pool** para reutilizar workers de conexion 
 Representa una conexión activa de usuario:
 - `userId`: identificador único (UUID).
 - `username`: nombre de usuario.
+- `ipAddress`: direccion IP del cliente.
 - `connectedAt`: timestamp de conexión.
 
 **Por qué**: estructura limpia e inmutable para manejar datos de conexión.
@@ -57,7 +58,15 @@ Excepción lanzada cuando se intenta conectar usuario pero el límite está comp
 
 **Por qué**: distingue errores de límite de otros errores para mejor manejo.
 
-### 6. `UserConnectionDemoRunner` (CommandLineRunner)
+### 6. `ConnectedClientInfo` y `ClientConnectionQueryService`
+**Ubicación**: `com.arquitectura.servidor.business.user` y `com.arquitectura.servidor.business.infrastructure`
+
+Exponen servicios para clientes:
+- Cantidad de clientes conectados.
+- Listado de clientes conectados con IP, fecha y hora de inicio.
+- Formato de respuesta para transmision: JSON.
+
+### 7. `UserConnectionDemoRunner` (CommandLineRunner)
 **Ubicación**: `com.arquitectura.servidor.presentation.console`
 
 Simula conexiones/desconexiones al arrancar el servidor para demo.
@@ -70,8 +79,9 @@ Simula conexiones/desconexiones al arrancar el servidor para demo.
 2. **Pool**: `UserConnectionService` toma un worker del `ConnectionWorkerPool`.
 3. **Hilo**: se crea un thread por conexion para ejecutar `PooledConnectionWorker`.
 4. **Demo**: `UserConnectionDemoRunner` intenta conectar 6 usuarios (5 exito, 1 rechazado).
-5. **Observación**: cada evento se emite via `ServerActivitySource`.
-6. **Consola**: `ConsoleActivityObserver` imprime todos los eventos en tiempo real.
+5. **Consulta**: clientes pueden solicitar cantidad y listado de conectados (IP, fecha y hora inicio).
+6. **Observación**: cada evento se emite via `ServerActivitySource`.
+7. **Consola**: `ConsoleActivityObserver` imprime todos los eventos en tiempo real.
 
 ## Archivos de Configuración
 
@@ -84,7 +94,7 @@ Cambiar este valor para ajustar límite de usuarios simultáneamente conectados.
 
 ## Pruebas Nuevas
 
-`UserConnectionServiceTest`: 8 pruebas unitarias.
+`UserConnectionServiceTest`: 10 pruebas unitarias.
 - Conexión bajo límite.
 - Múltiples conexiones hasta límite.
 - Rechazo cuando se excede.
@@ -93,8 +103,21 @@ Cambiar este valor para ajustar límite de usuarios simultáneamente conectados.
 - Validación de configuración.
 - Reuso de workers del pool.
 - Verificacion de hilo por conexion.
+- Servicio de conteo de clientes conectados.
+- Servicio de listado con IP, fecha y hora.
 
 `ConnectionWorkerPoolTest`: 4 pruebas unitarias para el Object Pool.
+
+`ClientConnectionQueryServiceTest`: 2 pruebas unitarias para la exposicion de servicios a clientes.
+
+Respuestas JSON de servicios:
+```json
+{"service":"CONNECTED_CLIENTS_COUNT","connectedClients":2}
+```
+
+```json
+{"service":"CONNECTED_CLIENTS_LIST","clients":[{"ipAddress":"10.1.1.1","startDate":"2026-04-14","startTime":"13:31:43"}]}
+```
 
 ## Cómo Modificar el Límite
 

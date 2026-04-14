@@ -17,13 +17,13 @@ public class UserConnectionDemoRunner implements CommandLineRunner {
     public void run(String... args) throws Exception {
         // Simulamos conectar usuarios de prueba
         try {
-            userConnectionService.connect("Alice");
-            userConnectionService.connect("Bob");
-            userConnectionService.connect("Charlie");
-            userConnectionService.connect("Diana");
-            userConnectionService.connect("Eve");
+            userConnectionService.connect("Alice", "192.168.1.10");
+            userConnectionService.connect("Bob", "192.168.1.11");
+            userConnectionService.connect("Charlie", "192.168.1.12");
+            userConnectionService.connect("Diana", "192.168.1.13");
+            userConnectionService.connect("Eve", "192.168.1.14");
             // Este debe fallar
-            userConnectionService.connect("Frank");
+            userConnectionService.connect("Frank", "192.168.1.15");
         } catch (Exception e) {
             // Excepcion esperada para Frank
         }
@@ -34,7 +34,7 @@ public class UserConnectionDemoRunner implements CommandLineRunner {
             userConnectionService.disconnect(userId);
 
             try {
-                userConnectionService.connect("Frank");
+                userConnectionService.connect("Frank", "192.168.1.15");
             } catch (Exception e) {
                 // No debería ocurrir aquí
             }

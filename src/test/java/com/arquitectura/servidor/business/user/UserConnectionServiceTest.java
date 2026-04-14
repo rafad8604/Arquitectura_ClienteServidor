@@ -31,6 +31,7 @@ class UserConnectionServiceTest {
         UserConnection conn = service.connect("User1");
         assertNotNull(conn);
         assertEquals("User1", conn.username());
+        assertEquals("127.0.0.1", conn.ipAddress());
         assertEquals(1, service.getCurrentConnectionCount());
     }
 
@@ -109,6 +110,26 @@ class UserConnectionServiceTest {
     void shouldThrowExceptionOnInvalidMaxUsers() {
         assertThrows(IllegalArgumentException.class, () -> config.setMaxUsers(0));
         assertThrows(IllegalArgumentException.class, () -> config.setMaxUsers(-1));
+    }
+
+    @Test
+    void shouldExposeConnectedClientsCountService() throws UserConnectionLimitExceededException {
+        service.connect("User1");
+        service.connect("User2");
+
+        assertEquals(2, service.getConnectedClientsCount());
+    }
+
+    @Test
+    void shouldExposeConnectedClientsListWithIpDateAndTime() throws UserConnectionLimitExceededException {
+        service.connect("User1", "10.0.0.1");
+        service.connect("User2", "10.0.0.2");
+
+        var clients = service.getConnectedClientsInfo();
+
+        assertEquals(2, clients.size());
+        assertTrue(clients.stream().anyMatch(c -> c.ipAddress().equals("10.0.0.1") && c.startDate() != null && c.startTime() != null));
+        assertTrue(clients.stream().anyMatch(c -> c.ipAddress().equals("10.0.0.2") && c.startDate() != null && c.startTime() != null));
     }
 }
 
